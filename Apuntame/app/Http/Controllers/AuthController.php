@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Usuario;
-use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Registered;   // <- NUEVO
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -26,17 +26,16 @@ class AuthController extends Controller
 
         $usuario = Usuario::create([
             'nombre' => $datos['nombre'],
-            'email' => mb_strtolower($datos['email']),
+            'correo' => mb_strtolower($datos['email']),
             'password' => Hash::make($datos['password']),
         ]);
 
-        event(new Registered($usuario));
+        event(new Registered($usuario));   // <- NUEVO: envía el correo con el botón
 
         Auth::login($usuario);
         $request->session()->regenerate();
 
-        return redirect()->route('verification.notice');
-
+        return redirect()->route('verification.notice');   // <- CAMBIADO (antes: perfil.index)
     }
 
     public function mostrarLogin()
@@ -46,12 +45,15 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credenciales = $request->validate([
+        $datos = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
-        $credenciales['email'] = mb_strtolower($credenciales['email']);
+        $credenciales = [
+            'correo' => mb_strtolower($datos['email']),
+            'password' => $datos['password'],
+        ];
 
         if (Auth::attempt($credenciales)) {
             $request->session()->regenerate();
@@ -60,7 +62,7 @@ class AuthController extends Controller
         }
 
         return back()
-            ->withErrors(['email' => 'El correo o la contraseña no son correctos.',])
+            ->withErrors(['email' => 'El correo o la contraseña no son correctos.'])
             ->onlyInput('email');
     }
 

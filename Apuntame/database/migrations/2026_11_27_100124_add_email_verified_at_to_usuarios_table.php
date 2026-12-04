@@ -14,7 +14,7 @@ return new class extends Migration
         //Modifica la tabla de usuarios añadiéndole la columna email_verified_at de tipo fecha y hora
         //permitiendo que esta pueda ser nula y la columna en cuestión se posiciona después del email
         Schema::table('usuarios', function (Blueprint $table) {
-            $table->string('email_verified_at')->nullable()->after('email');
+            $table->string('email_verified_at')->nullable()->after('correo');
         });
     }
 

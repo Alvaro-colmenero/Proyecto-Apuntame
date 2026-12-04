@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +21,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            return (new MailMessage)
+                ->subject('Confirma tu correo electrónico')
+                ->greeting('¡Hola, ' . $notifiable->nombre . '!')
+                ->line('Pulsa el botón para confirmar tu cuenta.')
+                ->action('Confirmar correo', $url)
+                ->line('Si no has creado esta cuenta, ignora este mensaje.');
+        });
     }
 }

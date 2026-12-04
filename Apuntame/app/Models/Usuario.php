@@ -16,7 +16,7 @@ class Usuario extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = [
         'nombre',
-        'email',
+        'correo',
         'password',
         'avatar',
         'banner'
@@ -26,4 +26,23 @@ class Usuario extends Authenticatable implements MustVerifyEmail
         'password',
         'remember_token',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+        ];
+    }
+
+    // Laravel usa este método para generar el hash del enlace de verificación
+    public function getEmailForVerification(): string
+    {
+        return $this->correo;
+    }
+
+    // Laravel usa este método para saber a qué dirección enviar el correo
+    public function routeNotificationForMail($notification = null): string
+    {
+        return $this->correo;
+    }
 }
