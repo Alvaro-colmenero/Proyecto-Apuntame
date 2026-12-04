@@ -20,13 +20,13 @@ class AuthController extends Controller
     {
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'unique:usuarios,email'],
+            'correo' => ['required', 'email', 'max:255', 'unique:usuarios,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
         $usuario = Usuario::create([
             'nombre' => $datos['nombre'],
-            'correo' => mb_strtolower($datos['email']),
+            'correo' => mb_strtolower($datos['correo']),
             'password' => Hash::make($datos['password']),
         ]);
 
@@ -46,12 +46,12 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $datos = $request->validate([
-            'email' => ['required', 'email'],
+            'correo' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
         $credenciales = [
-            'correo' => mb_strtolower($datos['email']),
+            'correo' => mb_strtolower($datos['correo']),
             'password' => $datos['password'],
         ];
 
@@ -62,8 +62,8 @@ class AuthController extends Controller
         }
 
         return back()
-            ->withErrors(['email' => 'El correo o la contraseña no son correctos.'])
-            ->onlyInput('email');
+            ->withErrors(['correo' => 'El correo o la contraseña no son correctos.'])
+            ->onlyInput('correo');
     }
 
     public function logout(Request $request)

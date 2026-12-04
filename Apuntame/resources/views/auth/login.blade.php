@@ -28,7 +28,7 @@
                 </div>
             @endif
             <!--Formulario que tiene el metodo post, que la acción va destinada al helpers.php-->
-            <form class="auth-form" method="POST" action="{{ route('login') }}">
+            <form class="auth-form" method="POST" action="{{ route('login.autenticar') }}">
                 <!--
                 +-----------------------------------------------------------------------------------+
                 |Qué hace csrf                                                                 _ ▄ x|
@@ -40,10 +40,14 @@
                 @csrf
 
                 <div class="auth-field">
-                    <label for="email">Correo electrónico</label>
-                    <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="tu@correo.com" autocomplete="email" required autofocus>
+                    <label for="correo">Correo electrónico</label>
+                    <!--
+                    Se ha modificado el nombre para que se corresponda con la columna 'correo' de una
+                    manera más equitativa
+                    -->
+                    <input id="correo" type="email" name="correo" value="{{ old('correo') }}" placeholder="tu@correo.com" autocomplete="email" required autofocus>
                     <!--Si el campo email da error, entonces manda el mensaje-->
-                    @error('email')
+                    @error('correo')
                     <div class="auth-error">{{ $message }}</div>
                     @enderror
                 </div>
