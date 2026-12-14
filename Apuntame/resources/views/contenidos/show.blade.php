@@ -80,7 +80,7 @@
                 {{-- Tipo --}}
                 <div class="detalle-tipo">
                 <span class="detalle-tipo-icono">
-                    {{ $contenido->tipo === 'pelicula' ? '🎬' : '📺' }}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg>
                 </span>
 
                     {{ $contenido->tipo === 'pelicula' ? 'PELÍCULA' : 'SERIE' }}
@@ -92,7 +92,7 @@
                     <h3>Información básica</h3>
 
                     <div class="dato-item">
-                        <span class="dato-icono">📅</span>
+                        <span class="dato-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
                         <div>
                             <small>Año de estreno</small>
                             <strong>
@@ -107,7 +107,7 @@
 
                         @if ($contenido->duracion)
                             <div class="dato-item">
-                                <span class="dato-icono">⏱</span>
+                                <span class="dato-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
                                 <div>
                                     <small>Duración</small>
                                     <strong>{{ $contenido->duracion }} minutos</strong>
@@ -118,7 +118,7 @@
                     @else
 
                         <div class="dato-item">
-                            <span class="dato-icono">📡</span>
+                            <span class="dato-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a10 10 0 0 1 14 0M8 11a6 6 0 0 1 8 0M11 14a2 2 0 0 1 2 0M12 16v5"/></svg></span>
                             <div>
                                 <small>Estado de emisión</small>
                                 <strong>{{ $contenido->estado_serie ?: 'Desconocido' }}</strong>
@@ -126,7 +126,7 @@
                         </div>
 
                         <div class="dato-item">
-                            <span class="dato-icono">📚</span>
+                            <span class="dato-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4zM20 4h-5a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h5z"/></svg></span>
                             <div>
                                 <small>Temporadas</small>
                                 <strong>{{ $contenido->temporadas->count() }}</strong>
@@ -134,7 +134,7 @@
                         </div>
 
                         <div class="dato-item">
-                            <span class="dato-icono">🎞</span>
+                            <span class="dato-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg></span>
                             <div>
                                 <small>Episodios registrados</small>
                                 <strong>
@@ -177,24 +177,6 @@
                     </div>
 
                     <h1>{{ $contenido->titulo }}</h1>
-
-                    <div class="detalle-meta">
-
-                        @if ($contenido->fecha_estreno)
-                            <span>
-                            📅 {{ \Carbon\Carbon::parse($contenido->fecha_estreno)->format('Y') }}
-                        </span>
-                        @endif
-
-                        @if ($contenido->tipo === 'pelicula' && $contenido->duracion)
-                            <span>⏱ {{ $contenido->duracion }} min</span>
-                        @endif
-
-                        @if ($contenido->tipo === 'serie' && $contenido->estado_serie)
-                            <span>📡 {{ $contenido->estado_serie }}</span>
-                        @endif
-
-                    </div>
 
                 </section>
 
@@ -255,7 +237,7 @@
                                                 alt="{{ $relacionado->titulo }}"
                                                 loading="lazy">
                                         @else
-                                            <span>🎬</span>
+                                            <span class="icono-fallback" aria-hidden="true">▶</span>
                                         @endif
                                     </div>
 
@@ -276,6 +258,61 @@
 
                 @endif
 
+
+                {{-- TRÁILER --}}
+                @php
+                    $trailerEmbedUrl = null;
+                    $trailerUrl = trim($contenido->trailer_url ?? '');
+
+                    if ($trailerUrl !== '') {
+                        $host = strtolower(parse_url($trailerUrl, PHP_URL_HOST) ?? '');
+                        $path = trim(parse_url($trailerUrl, PHP_URL_PATH) ?? '', '/');
+                        $query = [];
+                        parse_str(parse_url($trailerUrl, PHP_URL_QUERY) ?? '', $query);
+
+                        // YouTube: acepta enlaces watch, youtu.be y /embed.
+                        if (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'])) {
+                            $videoId = $query['v'] ?? (str_starts_with($path, 'embed/') ? substr($path, 6) : null);
+                            if ($videoId && preg_match('/^[A-Za-z0-9_-]{11}$/', $videoId)) {
+                                $trailerEmbedUrl = 'https://www.youtube-nocookie.com/embed/' . $videoId;
+                            }
+                        } elseif (in_array($host, ['youtu.be', 'www.youtu.be'])) {
+                            $videoId = explode('/', $path)[0] ?? '';
+                            if (preg_match('/^[A-Za-z0-9_-]{11}$/', $videoId)) {
+                                $trailerEmbedUrl = 'https://www.youtube-nocookie.com/embed/' . $videoId;
+                            }
+                        } elseif (in_array($host, ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'])) {
+                            $videoId = preg_match('/^\d+$/', $path) ? $path : (preg_match('#^video/(\d+)$#', $path, $matches) ? $matches[1] : null);
+                            if ($videoId) {
+                                $trailerEmbedUrl = 'https://player.vimeo.com/video/' . $videoId;
+                            }
+                        }
+                    }
+                @endphp
+
+                @if ($trailerEmbedUrl)
+                    <section class="detalle-bloque trailer-seccion">
+                        <div class="detalle-titulo-bloque">
+                            <span class="detalle-linea"></span>
+                            <h2>Tráiler</h2>
+                        </div>
+                        <div class="trailer-reproductor">
+                            <iframe
+                                src="{{ $trailerEmbedUrl }}"
+                                title="Tráiler de {{ $contenido->titulo }}"
+                                loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                    </section>
+                @elseif (!empty($contenido->trailer_url))
+                    <p class="trailer-aviso">El enlace del tráiler no tiene un formato compatible. Usa una URL de YouTube o Vimeo.</p>
+                @endif
+
+                {{-- Información de temporadas --}}
+
                 {{-- Información de temporadas --}}
                 @if ($contenido->tipo === 'serie')
 
@@ -285,25 +322,23 @@
                             <span class="detalle-linea"></span>
                             <h2>Temporadas y episodios</h2>
                             <span class="temporadas-contador">
-                            {{ $contenido->temporadas->count() }}
+                {{ $contenido->temporadas->count() }}
                                 {{ $contenido->temporadas->count() === 1 ? 'temporada' : 'temporadas' }}
-                        </span>
+            </span>
                         </div>
 
                         @forelse ($contenido->temporadas as $temporada)
 
-                            <div class="temporada-card">
+                            <details class="temporada-card temporada-desplegable">
 
-                                <div class="temporada-cabecera">
+                                <summary class="temporada-cabecera">
 
                                     <div class="temporada-numero">
                                         {{ str_pad($temporada->numero, 2, '0', STR_PAD_LEFT) }}
                                     </div>
 
                                     <div class="temporada-info">
-                                        <h3>
-                                            Temporada {{ $temporada->numero }}
-                                        </h3>
+                                        <h3>Temporada {{ $temporada->numero }}</h3>
 
                                         @if ($temporada->titulo)
                                             <p>{{ $temporada->titulo }}</p>
@@ -311,59 +346,70 @@
                                     </div>
 
                                     <span class="temporada-episodios">
-                                    {{ $temporada->episodios->count() }}
+                        {{ $temporada->episodios->count() }}
                                         {{ $temporada->episodios->count() === 1 ? 'episodio' : 'episodios' }}
-                                </span>
+                    </span>
+
+                                    <span class="temporada-flecha" aria-hidden="true">⌄</span>
+
+                                </summary>
+
+                                <div class="temporada-contenido">
+
+                                    @if ($temporada->episodios->isEmpty())
+
+                                        <p class="temporada-vacia">
+                                            No hay episodios registrados en esta temporada.
+                                        </p>
+
+                                    @else
+
+                                        <div class="episodios-lista">
+
+                                            @foreach ($temporada->episodios as $episodio)
+
+                                                <div class="episodio-item">
+
+                                                    <div class="episodio-numero">
+                                                        {{ str_pad($episodio->numero, 2, '0', STR_PAD_LEFT) }}
+                                                    </div>
+
+                                                    <div class="episodio-info">
+                                                        <strong>
+                                                            {{ $episodio->titulo ?: 'Episodio ' . $episodio->numero }}
+                                                        </strong>
+
+                                                        <small>
+                                                            Episodio {{ $episodio->numero }}
+                                                        </small>
+                                                    </div>
+
+                                                    @if ($episodio->duracion)
+                                                        <span class="episodio-duracion">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle cx="12" cy="13" r="8"/>
+                                                <path d="M12 9v4l3 2M9 2h6"/>
+                                            </svg>
+                                            {{ $episodio->duracion }} min
+                                        </span>
+                                                    @endif
+
+                                                </div>
+
+                                            @endforeach
+
+                                        </div>
+
+                                    @endif
 
                                 </div>
 
-                                @if ($temporada->episodios->isEmpty())
-
-                                    <p class="temporada-vacia">
-                                        No hay episodios registrados en esta temporada.
-                                    </p>
-
-                                @else
-
-                                    <div class="episodios-lista">
-
-                                        @foreach ($temporada->episodios as $episodio)
-
-                                            <div class="episodio-item">
-
-                                                <div class="episodio-numero">
-                                                    {{ str_pad($episodio->numero, 2, '0', STR_PAD_LEFT) }}
-                                                </div>
-
-                                                <div class="episodio-info">
-                                                    <strong>
-                                                        {{ $episodio->titulo ?: 'Episodio ' . $episodio->numero }}
-                                                    </strong>
-                                                    <small>
-                                                        Episodio {{ $episodio->numero }}
-                                                    </small>
-                                                </div>
-
-                                                @if ($episodio->duracion)
-                                                    <span class="episodio-duracion">
-                                                    ⏱ {{ $episodio->duracion }} min
-                                                </span>
-                                                @endif
-
-                                            </div>
-
-                                        @endforeach
-
-                                    </div>
-
-                                @endif
-
-                            </div>
+                            </details>
 
                         @empty
 
                             <div class="detalle-vacio">
-                                <span>📺</span>
+                                <span class="icono-fallback" aria-hidden="true">▣</span>
                                 <h3>Sin temporadas disponibles</h3>
                                 <p>Esta serie todavía no tiene temporadas registradas.</p>
                             </div>
@@ -373,6 +419,7 @@
                     </section>
 
                 @endif
+
 
             </div>
 
@@ -409,7 +456,7 @@
                                         alt="{{ $recomendado->titulo }}"
                                         loading="lazy">
                                 @else
-                                    <span>🎬</span>
+                                    <span class="icono-fallback" aria-hidden="true">▶</span>
                                 @endif
 
                                 <span class="recomendacion-tipo">
@@ -443,6 +490,3 @@
 
 @endsection
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/contenidos-show.css') }}">
-@endpush

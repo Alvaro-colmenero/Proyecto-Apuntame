@@ -28,4 +28,6 @@ Route::middleware('auth')->group(function () {
     Route::put('/perfil', [PerfilController::class, 'actualizar'])->name('perfil.actualizar');
 });
 
+Route::view('/social', 'social')->name('social');
+
 

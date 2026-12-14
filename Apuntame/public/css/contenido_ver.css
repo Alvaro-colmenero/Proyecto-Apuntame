@@ -98,3 +98,39 @@
 @media(max-width:680px){.pagina-detalle{padding:15px 12px 45px}.detalle-banner{height:180px;margin-bottom:-65px;border-radius:12px}.detalle-layout{display:flex;flex-direction:column;gap:25px;padding:0}.detalle-sidebar{width:100%;display:grid;grid-template-columns:125px minmax(0,1fr);column-gap:18px;align-items:start}.detalle-poster-wrapper{grid-column:1;grid-row:1/span 2;margin:0}.detalle-poster{border-radius:11px}.detalle-tipo{grid-column:2;margin-bottom:12px;padding:7px 9px;font-size:9px}.detalle-datos{grid-column:2;margin-bottom:0;padding:13px}.detalle-datos h3{margin-bottom:10px;font-size:13px}.dato-item{gap:8px;padding:8px 0}.dato-icono{width:29px;height:29px;font-size:12px}.dato-item small{font-size:10px}.dato-item strong{font-size:11px}.detalle-generos-sidebar,.detalle-acciones{grid-column:1/-1;margin-top:15px;margin-bottom:0}.detalle-generos-sidebar{padding:15px}.detalle-generos-sidebar h3{margin-bottom:12px}.detalle-main{width:100%;padding-top:0}.detalle-presentacion{margin-bottom:30px}.detalle-presentacion h1{font-size:30px}.detalle-titulo-bloque h2{font-size:17px}.detalle-sinopsis{font-size:14px;line-height:1.8}.temporada-cabecera{gap:10px;padding:13px}.temporada-numero{width:40px;height:40px;font-size:14px}.temporada-info h3{font-size:13px}.temporada-episodios{padding:5px 7px;font-size:9px}.episodios-lista{padding:5px 13px 10px}.episodio-item{gap:10px}.episodio-info strong{font-size:12px}.episodio-duracion{font-size:10px}.relacionados-compactos{padding:12px;margin-bottom:25px}.recomendaciones-final{margin:20px 0 0;padding:14px}.recomendaciones-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.recomendaciones-cabecera h2{font-size:16px}}
 @media(max-width:380px){.detalle-sidebar{grid-template-columns:105px minmax(0,1fr);gap:12px}.detalle-presentacion h1{font-size:26px}.detalle-tipo{font-size:8px}.temporada-episodios{white-space:normal;text-align:center}.episodio-duracion{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.detalle-volver,.boton-biblioteca-detalle,.temporada-card,.episodio-item,.relacionado-item,.recomendacion-card,.recomendacion-poster img{transition:none!important}}
+.detalle-tipo-icono svg,
+.dato-icono svg {
+    width: 1.15em;
+    height: 1.15em;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.dato-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.trailer-seccion { margin-top: 2rem; }
+.trailer-reproductor {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #080808;
+    box-shadow: 0 12px 35px rgba(0,0,0,.18);
+}
+.trailer-reproductor iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.trailer-aviso { opacity: .75; font-size: .9rem; }
+.icono-fallback { display: inline-flex; align-items: center; justify-content: center; }
+.icono-inline { display: inline-block; }

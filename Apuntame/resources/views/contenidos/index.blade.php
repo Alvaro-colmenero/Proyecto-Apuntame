@@ -111,7 +111,7 @@
                                 </div>
 
                                 <p class="hero-descripcion">
-                                    {{ $contenido->descripcion }}
+                                    {{ \Illuminate\Support\Str::limit($contenido->descripcion, 180, '...') }}
                                 </p>
 
                                 @if ($contenido->generos->isNotEmpty())
