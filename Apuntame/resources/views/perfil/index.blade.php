@@ -162,33 +162,221 @@
                 {{-- INICIO --}}
                 <section class="perfil-vista" data-vista="inicio">
 
-                    <section class="perfil-panel">
-                        <div class="perfil-panel-titulo">
-                            <div>
-                                <span class="perfil-mini-etiqueta">TU COLECCIÓN</span>
-                                <h2>Mi biblioteca</h2>
-                                <p>Tus contenidos favoritos, en un mismo lugar.</p>
-                            </div>
-                            <span class="perfil-panel-icono">▤</span>
+                    @php
+                        // Ruta a la ficha (show) de un contenido. Si tu ruta se llama distinto, cámbiala SOLO aquí.
+                        $rutaContenido = fn ($id) => route('contenidos.show', $id);
+
+                        $frasesEstado = [
+                            'pendiente' => 'Planea ver',
+                            'viendo' => 'Está viendo',
+                            'vista' => 'Completó',
+                            'pausada' => 'Pausó',
+                            'abandonada' => 'Abandonó',
+                        ];
+
+                        $coloresGeneros = ['#5fcf3a', '#18a8f0', '#9b59f0', '#f4709e', '#ee5a6b'];
+                        $totalTopGeneros = max(1, (int) $generosTop->sum('total'));
+                        $diasActivos = collect($actividadCalendario)->where('total', '>', 0)->count();
+
+                        $bloquesEstadisticas = [
+                            [
+                                'clase' => 'peliculas',
+                                'progreso' => $estadisticas['progreso_peliculas'],
+                                'datos' => [
+                                    ['valor' => number_format($estadisticas['peliculas_vistas'], 0, ',', '.'), 'texto' => 'Total vistas'],
+                                    ['valor' => number_format($estadisticas['dias_peliculas'], 1, ',', '.'), 'texto' => 'Días vistos'],
+                                    ['valor' => $estadisticas['nota_media_peliculas'] !== null ? number_format($estadisticas['nota_media_peliculas'], 1, ',', '.') : '—', 'texto' => 'Nota media'],
+                                ],
+                            ],
+                            [
+                                'clase' => 'series',
+                                'progreso' => $estadisticas['progreso_series'],
+                                'datos' => [
+                                    ['valor' => number_format($estadisticas['series_vistas'], 0, ',', '.'), 'texto' => 'Total vistas'],
+                                    ['valor' => number_format($estadisticas['episodios_vistos'], 0, ',', '.'), 'texto' => 'Capítulos vistos'],
+                                    ['valor' => $estadisticas['nota_media_series'] !== null ? number_format($estadisticas['nota_media_series'], 1, ',', '.') : '—', 'texto' => 'Nota media'],
+                                ],
+                            ],
+                        ];
+
+                        $bloquesFavoritos = [
+                            ['titulo' => 'Películas favoritas', 'lista' => $favoritasPeliculas, 'vacio' => 'Aún no has marcado películas como favoritas.'],
+                            ['titulo' => 'Series favoritas', 'lista' => $favoritasSeries, 'vacio' => 'Aún no has marcado series como favoritas.'],
+                        ];
+                    @endphp
+
+                    <div class="inicio-grid">
+
+                        {{-- ================= COLUMNA IZQUIERDA ================= --}}
+                        <div class="inicio-columna">
+
+                            {{-- CALENDARIO DE ACTIVIDAD --}}
+                            <section class="perfil-panel inicio-panel">
+                                <div class="inicio-cabecera">
+                                    <h3 class="inicio-titulo">Historial de actividad</h3>
+                                    <span class="inicio-subtitulo">{{ $diasActivos }} {{ $diasActivos === 1 ? 'día activo' : 'días activos' }} · {{ $totalCalendario }} {{ $totalCalendario === 1 ? 'cambio' : 'cambios' }}</span>
+                                </div>
+
+                                <div class="inicio-calendario" role="img" aria-label="Calendario de tu actividad de los últimos seis meses">
+                                    @foreach($actividadCalendario as $dia)
+                                        <span class="inicio-dia nivel-{{ $dia['nivel'] }}{{ $dia['futuro'] ? ' futuro' : '' }}"
+                                              @unless($dia['futuro']) title="{{ $dia['etiqueta'] }}: {{ $dia['total'] }} {{ $dia['total'] === 1 ? 'cambio' : 'cambios' }}" @endunless></span>
+                                    @endforeach
+                                </div>
+
+                                <div class="inicio-leyenda-calendario">
+                                    <span>Menos</span>
+                                    <i class="inicio-dia nivel-0"></i>
+                                    <i class="inicio-dia nivel-1"></i>
+                                    <i class="inicio-dia nivel-2"></i>
+                                    <i class="inicio-dia nivel-3"></i>
+                                    <i class="inicio-dia nivel-4"></i>
+                                    <span>Más</span>
+                                </div>
+                            </section>
+
+                            {{-- RESUMEN DE GÉNEROS --}}
+                            <section class="perfil-panel inicio-panel">
+                                <h3 class="inicio-titulo">Resumen de géneros</h3>
+
+                                @if($generosTop->isNotEmpty())
+                                    <div class="inicio-generos-etiquetas" style="--columnas: {{ $generosTop->count() }}">
+                                        @foreach($generosTop as $i => $genero)
+                                            <div class="inicio-genero">
+                                                <span class="inicio-genero-nombre" style="background: {{ $coloresGeneros[$i] }}" title="{{ $genero->nombre }}">{{ $genero->nombre }}</span>
+                                                <span class="inicio-genero-cantidad">
+                                                    <strong style="color: {{ $coloresGeneros[$i] }}">{{ $genero->total }}</strong>
+                                                    {{ $genero->total === 1 ? 'contenido' : 'contenidos' }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <div class="inicio-generos-barra">
+                                        @foreach($generosTop as $i => $genero)
+                                            <span style="width: {{ round($genero->total / $totalTopGeneros * 100, 2) }}%; background: {{ $coloresGeneros[$i] }}" title="{{ $genero->nombre }}: {{ $genero->total }}"></span>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="inicio-vacio">Todavía no hay contenidos vistos para comparar tus géneros.</p>
+                                @endif
+                            </section>
+
+                            {{-- FAVORITOS (un bloque encima de otro) --}}
+                            @foreach($bloquesFavoritos as $bloque)
+                                <section class="perfil-panel inicio-panel">
+                                    <h3 class="inicio-titulo">{{ $bloque['titulo'] }}</h3>
+
+                                    @if($bloque['lista']->isNotEmpty())
+                                        <div class="inicio-favoritos">
+                                            @foreach($bloque['lista'] as $contenido)
+                                                <a class="inicio-favorito" href="{{ $rutaContenido($contenido->id) }}" title="{{ $contenido->titulo }}">
+                                                    @if($contenido->poster)
+                                                        <img src="{{ asset($contenido->poster) }}" alt="Póster de {{ $contenido->titulo }}" loading="lazy">
+                                                    @else
+                                                        <span class="inicio-sin-poster">{{ $contenido->titulo }}</span>
+                                                    @endif
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <p class="inicio-vacio">{{ $bloque['vacio'] }}</p>
+                                    @endif
+                                </section>
+                            @endforeach
+
                         </div>
 
-                        @if($contenidosPerfil->isNotEmpty())
-                            <section class="seccion">
-                                <div class="titulo-seccion">
-                                    <h2>MI BIBLIOTECA</h2>
-                                    <span>{{ $contenidosPerfil->count() }} contenidos</span>
-                                </div>
-                                @include('contenidos._tarjetas', [ 'lista' => $contenidosPerfil ])
-                            </section>
-                        @else
-                            <div class="perfil-vacio">
-                                <p>Todavía no has agregado películas o series a tu biblioteca.</p>
-                                <a href="{{ route('contenidos.index') }}" class="boton">
-                                    Explorar catálogo
-                                </a>
+
+                        {{-- ================= COLUMNA DERECHA ================= --}}
+                        <div class="inicio-columna">
+
+                            {{-- ESTADÍSTICAS: películas y series, una al lado de la otra --}}
+                            <div class="inicio-estadisticas">
+                                @foreach($bloquesEstadisticas as $bloque)
+                                    @php
+                                        $progreso = $bloque['progreso'];
+                                        $ultimaMarca = count($progreso['marcas']) - 1;
+                                    @endphp
+
+                                    <section class="perfil-panel inicio-panel inicio-bloque {{ $bloque['clase'] }}">
+                                        <div class="inicio-cifras">
+                                            @foreach($bloque['datos'] as $dato)
+                                                <div>
+                                                    <strong>{{ $dato['valor'] }}</strong>
+                                                    <span>{{ $dato['texto'] }}</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="inicio-hitos">
+                                            @foreach($progreso['marcas'] as $k => $marca)
+                                                <span class="inicio-hito{{ $k === $ultimaMarca ? ' final' : '' }}" style="left: {{ round($marca / $progreso['max'] * 100, 2) }}%">{{ number_format($marca, 0, ',', '.') }}</span>
+                                            @endforeach
+                                        </div>
+
+                                        <div class="inicio-barra" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $progreso['max'] }}" aria-valuenow="{{ $progreso['valor'] }}">
+                                            <div class="inicio-barra-relleno" style="width: {{ $progreso['porcentaje'] }}%"></div>
+                                            @foreach($progreso['marcas'] as $marca)
+                                                <i class="inicio-barra-marca" style="left: {{ round($marca / $progreso['max'] * 100, 2) }}%"></i>
+                                            @endforeach
+                                        </div>
+                                    </section>
+                                @endforeach
                             </div>
-                        @endif
-                    </section>
+
+                            {{-- ACTIVIDAD RECIENTE (dos columnas) --}}
+                            <section class="inicio-actividad-bloque">
+                                <h3 class="inicio-titulo">Actividad reciente</h3>
+
+                                @if($actividadPerfil->isNotEmpty())
+                                    <div class="inicio-actividad-lista">
+                                        @foreach($actividadPerfil as $actividad)
+                                            @php
+                                                $antes = $actividad->valor_anterior;
+                                                $nuevo = $actividad->valor_nuevo;
+
+                                                $frase = match ($actividad->tipo) {
+                                                    'anadido', 'estado' => $frasesEstado[$nuevo] ?? 'Actualizó el estado de',
+                                                    'episodios' => (int) $nuevo > (int) $antes
+                                                        ? ((int) $nuevo - (int) $antes === 1
+                                                            ? 'Vio el episodio ' . (int) $nuevo . ' de'
+                                                            : 'Vio los episodios ' . ((int) $antes + 1) . ' - ' . (int) $nuevo . ' de')
+                                                        : 'Ajustó a ' . (int) $nuevo . ' los episodios vistos de',
+                                                    'puntuacion' => $nuevo !== null
+                                                        ? 'Puntuó con ' . rtrim(rtrim(number_format((float) $nuevo, 1, ',', ''), '0'), ',') . '/10 a'
+                                                        : 'Quitó la puntuación de',
+                                                    'favorito' => (string) $nuevo === '1' ? 'Marcó como favorito a' : 'Quitó de favoritos a',
+                                                    default => 'Actualizó',
+                                                };
+
+                                                $momento = \Carbon\Carbon::parse($actividad->created_at);
+                                                $urlContenido = $rutaContenido($actividad->contenido_id);
+                                            @endphp
+
+                                            <article class="inicio-actividad">
+                                                <a class="inicio-actividad-poster" href="{{ $urlContenido }}" tabindex="-1" aria-hidden="true">
+                                                    @if($actividad->poster)
+                                                        <img src="{{ asset($actividad->poster) }}" alt="" loading="lazy">
+                                                    @else
+                                                        <span class="inicio-sin-poster"></span>
+                                                    @endif
+                                                </a>
+
+                                                <div class="inicio-actividad-cuerpo">
+                                                    <p>{{ $frase }} <a href="{{ $urlContenido }}">{{ $actividad->titulo }}</a></p>
+                                                    <time datetime="{{ $momento->toIso8601String() }}" title="{{ $momento->format('d/m/Y H:i') }}">{{ $momento->locale('es')->diffForHumans() }}</time>
+                                                </div>
+                                            </article>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="inicio-vacio">Todavía no hay actividad. Actualiza algo de tu biblioteca y aparecerá aquí.</p>
+                                @endif
+                            </section>
+
+                        </div>
+                    </div>
 
                 </section>
 
@@ -409,7 +597,7 @@
 
                                                 <div class="estadistica-leyenda-item">
 
-                                    <span class="estadistica-punto-color" style="background:#e63963"></span>
+                                                    <span class="estadistica-punto-color" style="background:#e63963"></span>
                                                     <div>
                                                         Películas
                                                         <strong>
@@ -549,7 +737,7 @@
 
                                             </div>
                                             <div class="estadistica-leyenda"><div class="estadistica-leyenda-item">
-                                    <span class="estadistica-punto-color" style="background:#b17be8"></span>
+                                                    <span class="estadistica-punto-color" style="background:#b17be8"></span>
 
                                                     <div>
                                                         Tu favorito
@@ -623,7 +811,7 @@
 
                                             <div class="estadistica-leyenda">
                                                 @foreach($datosEstados as $estado)
-                                            <div class="estadistica-leyenda-item">
+                                                    <div class="estadistica-leyenda-item">
 
                                         <span
                                             class="estadistica-punto-color"
@@ -693,65 +881,6 @@
 
             </div>
 
-
-            {{-- COLUMNA LATERAL --}}
-            <aside class="perfil-lateral">
-
-                <section class="perfil-panel perfil-cuenta" id="perfil-cuenta">
-                    <span class="perfil-mini-etiqueta">TU CUENTA</span>
-                    <h2>Información personal</h2>
-
-                    <div class="perfil-dato">
-                        <span>Nombre</span>
-                        <strong>{{ $nombrePerfil }}</strong>
-                    </div>
-
-                    <div class="perfil-dato">
-                        <span>Correo electrónico</span>
-                        <strong>{{ $usuarioPerfil->email ?? 'No disponible' }}</strong>
-                    </div>
-
-                    <div class="perfil-dato">
-                        <span>Miembro desde</span>
-                        <strong>
-                            {{ $usuarioPerfil?->created_at ? $usuarioPerfil->created_at->format('d/m/Y') : '—' }}
-                        </strong>
-                    </div>
-                </section>
-
-                <section class="perfil-panel perfil-favoritos" id="perfil-actividad">
-                    <span class="perfil-mini-etiqueta">TU SELECCIÓN PERSONAL</span>
-                    <h2>Mis favoritos</h2>
-                    @if(isset($favoritosPerfil) && $favoritosPerfil->isNotEmpty())
-                        <div class="perfil-favoritos-lista">
-                            @foreach($favoritosPerfil as $favorito)
-                                <div class="perfil-favorito-item">
-
-                                    <img src="{{ $favorito->poster }}" alt="{{ $favorito->titulo }}" class="perfil-favorito-poster">
-
-                                    <div class="perfil-favorito-info">
-                                        <strong>{{ $favorito->titulo }}</strong>
-                                        <small>
-                                            {{ $favorito->tipo === 'pelicula' ? 'Película' : 'Serie' }}
-                                            @if(!empty($favorito->fecha_estreno))
-                                                · {{ substr($favorito->fecha_estreno, 0, 4) }}
-                                            @endif
-                                        </small>
-                                    </div>
-
-                                    <span class="perfil-favorito-corazon">♥</span>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="perfil-actividad-vacia">
-                            <span>♥</span>
-                            <p>Todavía no tienes favoritos. Marca tus películas y series preferidas con el corazón.</p>
-                        </div>
-                    @endif
-                </section>
-
-            </aside>
         </div>
     </div>
 
@@ -966,8 +1095,6 @@
 
                 if (!vistaDestino) {return;}
 
-                const esInicio = seccion === 'inicio';
-
                 // Cambiar contenido visible
                 vistasPerfil.forEach(function (vista) {
                     vista.hidden = vista !== vistaDestino;
@@ -980,18 +1107,6 @@
                     pestana.classList.toggle('activo', activa);
                     pestana.setAttribute('aria-selected', String(activa));
                 });
-
-                // Obtener bloques laterales
-                const columnasPerfil = document.querySelector('.perfil-columnas');
-                const bloqueCuenta = document.getElementById('perfil-cuenta');
-                const bloqueActividad = document.getElementById('perfil-actividad');
-
-                // Mostrar únicamente en Inicio
-                bloqueCuenta.hidden = !esInicio;
-                bloqueActividad.hidden = !esInicio;
-
-                // Adaptar el ancho del contenido
-                columnasPerfil.classList.toggle('perfil-sin-cuenta', !esInicio);
             }
 
             pestañasPerfil.forEach(function (pestana) {

@@ -47,38 +47,38 @@ class PerfilController extends Controller
 
 
 
-            $peliculasPerfil = $this->obtenerBibliotecaPorTipo(
-                auth()->id(),
-                'pelicula'
-            );
+        $peliculasPerfil = $this->obtenerBibliotecaPorTipo(
+            auth()->id(),
+            'pelicula'
+        );
 
-            $seriesPerfil = $this->obtenerBibliotecaPorTipo(
-                auth()->id(),
-                'serie'
-            );
+        $seriesPerfil = $this->obtenerBibliotecaPorTipo(
+            auth()->id(),
+            'serie'
+        );
 
-            $favoritosPerfil = DB::table('biblioteca')
-                ->join('contenidos', 'contenidos.id', '=', 'biblioteca.contenido_id')
-                ->where('biblioteca.usuario_id', $usuarioPerfil->id)
-                ->where('biblioteca.favorito', 1)
-                ->select(
-                    'contenidos.id',
-                    'contenidos.titulo',
-                    'contenidos.tipo',
-                    'contenidos.poster',
-                    'contenidos.fecha_estreno'
-                )
-                ->orderByDesc('contenidos.id')
-                ->limit(6)
-                ->get();
+        $favoritosPerfil = DB::table('biblioteca')
+            ->join('contenidos', 'contenidos.id', '=', 'biblioteca.contenido_id')
+            ->where('biblioteca.usuario_id', $usuarioPerfil->id)
+            ->where('biblioteca.favorito', 1)
+            ->select(
+                'contenidos.id',
+                'contenidos.titulo',
+                'contenidos.tipo',
+                'contenidos.poster',
+                'contenidos.fecha_estreno'
+            )
+            ->orderByDesc('contenidos.id')
+            ->limit(6)
+            ->get();
 
-            $estadosBiblioteca = [
-                'pendiente' => 'Pendientes',
-                'viendo' => 'Viendo',
-                'vista' => 'Vistas',
-                'pausada' => 'Pausadas',
-                'abandonada' => 'Abandonadas',
-            ];
+        $estadosBiblioteca = [
+            'pendiente' => 'Pendientes',
+            'viendo' => 'Viendo',
+            'vista' => 'Vistas',
+            'pausada' => 'Pausadas',
+            'abandonada' => 'Abandonadas',
+        ];
 
 
         // =========================================
@@ -155,6 +155,44 @@ class PerfilController extends Controller
         $estadisticas['dias_vistos'] =
             round($estadisticas['minutos_vistos'] / 1440, 2);
 
+        // Horas de películas vistas (cabecera del perfil)
+        $estadisticas['horas_peliculas'] = round($minutosPeliculas / 60, 1);
+
+        // Días de películas vistas (bloque de estadísticas del Inicio)
+        $estadisticas['dias_peliculas'] = round($minutosPeliculas / 1440, 1);
+
+        // Series marcadas como vistas
+        $estadisticas['series_vistas'] = DB::table('biblioteca')
+            ->join('contenidos', 'contenidos.id', '=', 'biblioteca.contenido_id')
+            ->where('biblioteca.usuario_id', $usuarioPerfil->id)
+            ->where('contenidos.tipo', 'serie')
+            ->where('biblioteca.estado', 'vista')
+            ->count();
+
+        // Nota media de lo que el usuario ha puntuado, por tipo.
+        // Es null si todavía no ha puntuado nada de ese tipo.
+        foreach (['pelicula' => 'peliculas', 'serie' => 'series'] as $tipo => $clave) {
+            $media = DB::table('biblioteca')
+                ->join('contenidos', 'contenidos.id', '=', 'biblioteca.contenido_id')
+                ->where('biblioteca.usuario_id', $usuarioPerfil->id)
+                ->where('contenidos.tipo', $tipo)
+                ->whereNotNull('biblioteca.puntuacion')
+                ->avg('biblioteca.puntuacion');
+
+            $estadisticas['nota_media_' . $clave] = $media !== null ? (float) $media : null;
+        }
+
+        // Barras de progreso con hitos (películas vistas y episodios vistos)
+        $estadisticas['progreso_peliculas'] = $this->progresoConHitos(
+            $estadisticas['peliculas_vistas'],
+            [[10, 25, 50], [50, 100, 200], [200, 500, 1000]]
+        );
+
+        $estadisticas['progreso_series'] = $this->progresoConHitos(
+            $estadisticas['episodios_vistos'],
+            [[50, 100, 200], [200, 500, 1000], [1000, 3000, 5000]]
+        );
+
         // Géneros más vistos: contenidos finalizados o series con episodios vistos
         $generosMasVistos = DB::table('biblioteca')
             ->join('contenidos', 'contenidos.id', '=', 'biblioteca.contenido_id')
@@ -164,19 +202,19 @@ class PerfilController extends Controller
             ->where(function ($query) use ($usuarioPerfil) {
                 $query->where(function ($q) {
                     $q->where('contenidos.tipo', 'pelicula')
-                    ->where('biblioteca.estado', 'vista');
+                        ->where('biblioteca.estado', 'vista');
                 })
-                ->orWhere(function ($q) use ($usuarioPerfil) {
-                    $q->where('contenidos.tipo', 'serie')
-                    ->whereExists(function ($subquery) use ($usuarioPerfil) {
-                        $subquery->select(DB::raw(1))
-                            ->from('temporadas')
-                            ->join('episodios', 'episodios.temporada_id', '=', 'temporadas.id')
-                            ->join('episodios_vistos', 'episodios_vistos.episodio_id', '=', 'episodios.id')
-                            ->whereColumn('temporadas.contenido_id', 'contenidos.id')
-                            ->where('episodios_vistos.usuario_id', $usuarioPerfil->id);
+                    ->orWhere(function ($q) use ($usuarioPerfil) {
+                        $q->where('contenidos.tipo', 'serie')
+                            ->whereExists(function ($subquery) use ($usuarioPerfil) {
+                                $subquery->select(DB::raw(1))
+                                    ->from('temporadas')
+                                    ->join('episodios', 'episodios.temporada_id', '=', 'temporadas.id')
+                                    ->join('episodios_vistos', 'episodios_vistos.episodio_id', '=', 'episodios.id')
+                                    ->whereColumn('temporadas.contenido_id', 'contenidos.id')
+                                    ->where('episodios_vistos.usuario_id', $usuarioPerfil->id);
+                            });
                     });
-                });
             })
             ->select('generos.nombre', DB::raw('COUNT(DISTINCT contenidos.id) as total'))
             ->groupBy('generos.id', 'generos.nombre')
@@ -197,19 +235,116 @@ class PerfilController extends Controller
         $estadisticas['max_genero'] = max( 1,(int) $generosMasVistos->max('total')
         );
 
+        // Actividad reciente del usuario
+        $actividadPerfil = DB::table('actividad')
+            ->join('contenidos', 'actividad.contenido_id', '=', 'contenidos.id')
+            ->where('actividad.usuario_id', auth()->id())
+            ->select(
+                'actividad.id',
+                'actividad.tipo',
+                'actividad.valor_anterior',
+                'actividad.valor_nuevo',
+                'actividad.created_at',
+                'contenidos.id as contenido_id',
+                'contenidos.titulo',
+                'contenidos.tipo as tipo_contenido',
+                'contenidos.poster'
+            )
+            ->orderByDesc('actividad.created_at')
+            ->limit(16)
+            ->get();
+
+        // =========================================
+        // CALENDARIO DE ACTIVIDAD
+        // Cada cambio guardado en `actividad` ilumina el día correspondiente.
+        // Se muestran las últimas 26 semanas (columnas de lunes a domingo).
+        // =========================================
+        $semanasCalendario = 26;
+        $hoy = now()->startOfDay();
+        $inicioCalendario = $hoy->copy()->startOfWeek()->subWeeks($semanasCalendario - 1);
+        $finCalendario = $hoy->copy()->endOfWeek()->startOfDay();
+
+        $actividadPorDia = DB::table('actividad')
+            ->where('usuario_id', $usuarioPerfil->id)
+            ->where('created_at', '>=', $inicioCalendario)
+            ->selectRaw('DATE(created_at) as fecha, COUNT(*) as total')
+            ->groupByRaw('DATE(created_at)')
+            ->pluck('total', 'fecha');
+
+        $actividadCalendario = [];
+        $totalCalendario = 0;
+
+        for ($dia = $inicioCalendario->copy(); $dia->lte($finCalendario); $dia->addDay()) {
+            $fecha = $dia->toDateString();
+            $futuro = $dia->gt($hoy);
+            $total = $futuro ? 0 : (int) ($actividadPorDia[$fecha] ?? 0);
+
+            // Nivel de intensidad: 0 (nada) a 4 (máximo). A partir de 7 no sube más.
+            $nivel = match (true) {
+                $total === 0 => 0,
+                $total === 1 => 1,
+                $total <= 3 => 2,
+                $total <= 6 => 3,
+                default => 4,
+            };
+
+            $actividadCalendario[] = [
+                'fecha' => $fecha,
+                'etiqueta' => $dia->format('d/m/Y'),
+                'total' => $total,
+                'nivel' => $nivel,
+                'futuro' => $futuro,
+            ];
+
+            $totalCalendario += $total;
+        }
+
+        // Los 5 géneros más vistos (para la barra comparativa del Inicio)
+        $generosTop = $generosMasVistos->take(5)->values();
+
+        // Máximo para calcular las barras de la pestaña Estadísticas
+        $maxGenero = $estadisticas['max_genero'];
+
+        // Favoritas de películas
+        $favoritasPeliculas = DB::table('biblioteca')
+            ->join('contenidos', 'biblioteca.contenido_id', '=', 'contenidos.id')
+            ->where('biblioteca.usuario_id', auth()->id())
+            ->where('biblioteca.favorito', 1)
+            ->where('contenidos.tipo', 'pelicula')
+            ->select('contenidos.id', 'contenidos.titulo', 'contenidos.poster', 'contenidos.fecha_estreno')
+            ->orderByDesc('contenidos.id')
+            ->limit(10)
+            ->get();
+
+        // Favoritas de series
+        $favoritasSeries = DB::table('biblioteca')
+            ->join('contenidos', 'biblioteca.contenido_id', '=', 'contenidos.id')
+            ->where('biblioteca.usuario_id', auth()->id())
+            ->where('biblioteca.favorito', 1)
+            ->where('contenidos.tipo', 'serie')
+            ->select('contenidos.id', 'contenidos.titulo', 'contenidos.poster', 'contenidos.fecha_estreno')
+            ->orderByDesc('contenidos.id')
+            ->limit(10)
+            ->get();
 
         return view('perfil.index', [
             'usuarioPerfil' => $usuarioPerfil,
             'contenidosPerfil' => $contenidosPerfil,
             'generosPerfil' => collect(),
             'generosEstadisticas' => collect(),
-            'actividadPerfil' => collect(),
             'peliculasPerfil' => $peliculasPerfil,
             'seriesPerfil' => $seriesPerfil,
             'favoritosPerfil' => $favoritosPerfil,
             'estadosBiblioteca' => $estadosBiblioteca,
             'estadisticas' => $estadisticas,
-
+            'actividadPerfil' => $actividadPerfil,
+            'actividadCalendario' => $actividadCalendario,
+            'generosMasVistos' => $generosMasVistos,
+            'maxGenero' => $maxGenero,
+            'generosTop' => $generosTop,
+            'totalCalendario' => $totalCalendario,
+            'favoritasPeliculas' => $favoritasPeliculas,
+            'favoritasSeries' => $favoritasSeries,
         ]);
 
     }
@@ -269,6 +404,31 @@ class PerfilController extends Controller
     }
 
 
+
+    /**
+     * Elige el primer nivel de hitos que el usuario todavía no ha superado
+     * y calcula cuánto hay que rellenar la barra.
+     */
+    private function progresoConHitos(int $valor, array $niveles): array
+    {
+        $marcas = end($niveles);
+
+        foreach ($niveles as $nivel) {
+            if ($valor < end($nivel)) {
+                $marcas = $nivel;
+                break;
+            }
+        }
+
+        $max = end($marcas);
+
+        return [
+            'valor' => $valor,
+            'marcas' => $marcas,
+            'max' => $max,
+            'porcentaje' => min(100, round($valor / $max * 100, 1)),
+        ];
+    }
 
     private function obtenerBibliotecaPorTipo(int $usuarioId, string $tipo)
     {

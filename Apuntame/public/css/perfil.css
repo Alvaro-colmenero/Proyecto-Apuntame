@@ -1207,3 +1207,98 @@
 
 
 
+
+
+/* ==========================================
+   PERFIL: INICIO EN DOS COLUMNAS
+========================================== */
+
+/* El Inicio gestiona sus propias columnas: el contenedor general ocupa todo el ancho */
+.perfil-columnas {grid-template-columns: minmax(0, 1fr);}
+
+.inicio-grid {display: grid;grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);align-items: start;gap: 22px;}
+.inicio-columna {display: grid;gap: 22px;min-width: 0;align-content: start;}
+.inicio-panel {padding: 20px;}
+
+.inicio-titulo {margin: 0 0 16px;color: #c1d2dc;font-size: 13px;font-weight: 700;letter-spacing: .2px;}
+.inicio-cabecera {display: flex;align-items: baseline;justify-content: space-between;gap: 10px;flex-wrap: wrap;margin-bottom: 16px;}
+.inicio-cabecera .inicio-titulo {margin: 0;}
+.inicio-subtitulo {color: #728b9a;font-size: 11px;}
+.inicio-vacio {margin: 0;padding: 18px 10px;border: 1px dashed #304653;border-radius: 9px;color: #91a8b7;font-size: 12px;text-align: center;}
+
+/* ---------- Calendario de actividad ---------- */
+.inicio-calendario {display: grid;grid-template-rows: repeat(7, auto);grid-auto-flow: column;grid-auto-columns: minmax(0, 1fr);gap: 4px;}
+.inicio-dia {display: block;width: 100%;aspect-ratio: 1 / 1;border-radius: 3px;background: #142630;}
+.inicio-dia.nivel-1 {background: rgba(37, 191, 208, .28);}
+.inicio-dia.nivel-2 {background: rgba(37, 191, 208, .5);}
+.inicio-dia.nivel-3 {background: rgba(37, 191, 208, .75);}
+.inicio-dia.nivel-4 {background: #25bfd0;box-shadow: 0 0 8px rgba(37, 191, 208, .45);}
+.inicio-dia.futuro {background: transparent;}
+.inicio-calendario .inicio-dia:not(.futuro):hover {outline: 1px solid #5ad8e3;}
+.inicio-leyenda-calendario {display: flex;align-items: center;justify-content: flex-end;gap: 4px;margin-top: 14px;color: #728b9a;font-size: 10px;}
+.inicio-leyenda-calendario span {margin: 0 3px;}
+.inicio-leyenda-calendario .inicio-dia {width: 11px;}
+
+/* ---------- Resumen de géneros ---------- */
+.inicio-generos-etiquetas {display: grid;grid-template-columns: repeat(var(--columnas, 5), minmax(0, 1fr));gap: 8px;margin-bottom: 12px;}
+.inicio-genero {display: grid;gap: 7px;justify-items: center;min-width: 0;text-align: center;}
+.inicio-genero-nombre {display: block;max-width: 100%;padding: 5px 9px;overflow: hidden;border-radius: 5px;color: #07151c;font-size: 11px;font-weight: 800;text-overflow: ellipsis;white-space: nowrap;}
+.inicio-genero-cantidad {color: #728b9a;font-size: 10px;line-height: 1.3;}
+.inicio-genero-cantidad strong {display: block;font-size: 13px;}
+.inicio-generos-barra {display: flex;height: 9px;overflow: hidden;border-radius: 5px;background: #142630;}
+.inicio-generos-barra span {display: block;height: 100%;min-width: 3px;}
+
+/* ---------- Favoritos ---------- */
+.inicio-favoritos {display: grid;grid-template-columns: repeat(5, minmax(0, 1fr));gap: 10px;}
+.inicio-favorito {display: block;overflow: hidden;border-radius: 6px;background: #172c38;aspect-ratio: 2 / 3;transition: transform .2s, box-shadow .2s;}
+.inicio-favorito:hover {transform: translateY(-3px);box-shadow: 0 8px 20px rgba(0, 0, 0, .4);}
+.inicio-favorito img {display: block;width: 100%;height: 100%;object-fit: cover;}
+.inicio-sin-poster {display: grid;place-items: center;width: 100%;height: 100%;padding: 6px;background: #172c38;color: #728b9a;font-size: 10px;line-height: 1.3;text-align: center;overflow-wrap: anywhere;}
+
+/* ---------- Estadísticas (películas | series) ---------- */
+.inicio-estadisticas {display: grid;grid-template-columns: repeat(2, minmax(0, 1fr));gap: 22px;}
+.inicio-bloque {--color-bloque: #25bfd0;}
+.inicio-bloque.peliculas {--color-bloque: #e63963;}
+.inicio-bloque.series {--color-bloque: #6685e8;}
+.inicio-cifras {display: grid;grid-template-columns: repeat(3, minmax(0, 1fr));gap: 6px;margin-bottom: 22px;text-align: center;}
+.inicio-cifras strong {display: block;color: #8fb3c9;font-size: 17px;font-weight: 800;}
+.inicio-cifras span {display: block;margin-top: 3px;color: #728b9a;font-size: 10px;font-weight: 600;}
+.inicio-hitos {position: relative;height: 16px;color: #728b9a;font-size: 10px;font-weight: 700;}
+.inicio-hito {position: absolute;bottom: 0;transform: translateX(-50%);}
+.inicio-hito.final {transform: translateX(-100%);}
+.inicio-barra {position: relative;height: 9px;border-radius: 5px;background: #142630;overflow: hidden;}
+.inicio-barra-relleno {height: 100%;border-radius: 5px;background: var(--color-bloque);transition: width .6s ease;}
+.inicio-barra-marca {position: absolute;top: 0;bottom: 0;width: 2px;margin-left: -1px;background: rgba(7, 21, 28, .55);}
+
+/* ---------- Actividad reciente ---------- */
+.inicio-actividad-bloque {min-width: 0;}
+.inicio-actividad-lista {display: grid;grid-template-columns: repeat(2, minmax(0, 1fr));gap: 14px;}
+.inicio-actividad {position: relative;display: flex;min-width: 0;min-height: 82px;overflow: hidden;border: 1px solid #1b2e3b;border-radius: 7px;background: #0d1b25;transition: border-color .2s;}
+.inicio-actividad:hover {border-color: #35606c;}
+.inicio-actividad-poster {display: block;flex-shrink: 0;width: 56px;background: #172c38;}
+.inicio-actividad-poster img {display: block;width: 100%;height: 100%;object-fit: cover;}
+.inicio-actividad-cuerpo {display: flex;flex: 1;flex-direction: column;justify-content: space-between;gap: 8px;min-width: 0;padding: 11px 13px;}
+.inicio-actividad-cuerpo p {margin: 0;color: #91a8b7;font-size: 12px;line-height: 1.55;overflow-wrap: anywhere;}
+.inicio-actividad-cuerpo p a {color: #8fb3c9;font-weight: 600;text-decoration: none;}
+.inicio-actividad-cuerpo p a:hover {color: #5ad8e3;text-decoration: underline;}
+.inicio-actividad-cuerpo time {align-self: flex-end;color: #728b9a;font-size: 10px;font-weight: 700;}
+
+/* ---------- Adaptación a pantallas pequeñas ---------- */
+@media (max-width: 1100px) {
+    .inicio-actividad-lista {grid-template-columns: minmax(0, 1fr);}
+}
+
+@media (max-width: 900px) {
+    .inicio-grid {grid-template-columns: minmax(0, 1fr);}
+}
+
+@media (max-width: 600px) {
+    .inicio-estadisticas {grid-template-columns: minmax(0, 1fr);}
+    .inicio-favoritos {grid-template-columns: repeat(3, minmax(0, 1fr));}
+    .inicio-calendario {gap: 2px;}
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .inicio-favorito,
+    .inicio-barra-relleno {transition: none;}
+}
